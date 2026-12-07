@@ -148,7 +148,7 @@ h1 em{font-style:normal;color:var(--gold)}
    <div class="eyebrow">A cinematic escape room</div>
    <h1>3D ROOM<br><em>ESCAPE</em></h1>
    <div class="title-sub">EVERY SECRET HAS A KEY.</div>
-   <p class="title-copy">A storm outside. A clock that refuses to stop. Six secrets between you and the door. Explore the forgotten workshop, follow the clues, and find your way out. Move with WASD, look with your mouse, and press E to inspect.</p>
+   <p class="title-copy">A storm outside. A clock that refuses to stop. Six secrets between you and the door. Explore the forgotten workshop, follow the clues, and find your way out. Desktop: WASD + mouse + E. Mobile: joystick + drag + touch.</p>
    <button id="start-button" class="primary-button">Enter the workshop&nbsp; ↗</button>
    <button id="continue-button" class="text-button" style="display:none">CONTINUE YOUR GAME</button>
    <div class="title-meta"><span><i></i> First-person mystery</span><span><i></i> 6 connected puzzles</span><span><i></i> 2D + 3D world</span></div>
@@ -331,7 +331,7 @@ for(let x=-.82;x<=.83;x+=.82){
 box(0,.3,-.48,2.9,.13,.24,mats.edge,desk);
 for(let x=-1.2;x<=1.2;x+=.3)box(x,1.47,.15,.012,.012,.9,mats.gold,desk);
 addHit('drawer',.1,1.02,-3.52,2.95,.85,.75,'LOCKED DESK DRAWER');
-addHit('desk',.1,1.43,-2.92,3.9,.24,1.65,'THE DESK');
+addHit('desk',-.85,1.43,-2.92,1.7,.24,1.45,'THE DESK');
 
 // Desk blotter and papers, ink bottle
 box(-.48,1.49,-2.82,1.55,.028,.75,mats.fabric);
@@ -339,7 +339,7 @@ const paperTex=canvasTexture((g,w,h)=>{g.fillStyle='#d9c9a9';g.fillRect(0,0,w,h)
 const paperMat=new THREE.MeshStandardMaterial({map:paperTex,roughness:1});
 const paper=box(-.48,1.52,-2.82,.68,.018,.48,paperMat);paper.rotation.y=-.12;
 cyl(1.32,1.67,-2.65,.14,.12,.32,mats.black,desk);cyl(1.32,1.84,-2.65,.11,.11,.05,mats.gold,desk);sphere(1.32,1.9,-2.65,.04,mats.glow,desk);
-addHit('deskDetail',.2,1.62,-2.85,3.1,.42,1.15,'THE DESK SURFACE');
+addHit('deskDetail',-.75,1.62,-2.82,1.1,.35,.85,'THE DESK SURFACE');
 
 // Safe, positioned on right wall
 const safeGroup=new THREE.Group();room.add(safeGroup);safeGroup.position.set(6.18,1.8,-1.7);safeGroup.rotation.y=-Math.PI/2;
@@ -485,7 +485,7 @@ function showSafe(){
  $('#panel-body').querySelectorAll('[data-key]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.key;if(k==='C'){keypadInput=''}else if(k==='↵'){if(keypadInput==='2719'){state.safeSolved=true;sfx('unlock');addItem('clockkey');addJournal('The safe','The combination 2719 opens the safe. Inside: a brass winding key.');renderProgress();save();closePanel();toast('SAFE OPENED · WINDING KEY FOUND')}else{$('#keypad-feedback').textContent='INCORRECT. THE SAFE REMAINS LOCKED.';$('#keypad-feedback').style.color='#d38a72';keypadInput=''}}else if(keypadInput.length<4)keypadInput+=k;display()}));
 }
 function showClock(){
- if(state.clockStarted){openPanel('GRANDFATHER CLOCK','The pendulum is moving','<p>The clock is alive again. A small gear-shaped shadow remains in the compartment below the dial.</p>');return}
+ if(state.clockStarted){if(!state.gearFound){openPanel('GRANDFATHER CLOCK','A hidden compartment','<p>The pendulum is moving. The small panel beneath the dial has loosened. Open it to retrieve what the clock released.</p>',[{label:'OPEN COMPARTMENT',primary:true,run:()=>{state.gearFound=true;addItem('gear');addJournal('The clock compartment','Winding the grandfather clock released a brass gear.');renderProgress();save();closePanel();toast('BRASS GEAR COLLECTED')}}]);}else{openPanel('GRANDFATHER CLOCK','The pendulum is moving','<p>The clock is alive again. Its brass gears turn in a steady rhythm.</p>')}return}
  if(selectedItem!=='clockkey'&&!has('clockkey')){openPanel('GRANDFATHER CLOCK','A silent heart','<p>The pendulum is stuck. There is a square winding socket beneath the dial, waiting for a key.</p>');return}
  if(selectedItem!=='clockkey'){openPanel('GRANDFATHER CLOCK','A silent heart','<p>Select the winding key in your inventory, then interact with the clock to bring it back to life.</p>');return}
  state.clockStarted=true;sfx('unlock');removeItem('clockkey');save();renderProgress();clockGroup.userData.activated=true;
