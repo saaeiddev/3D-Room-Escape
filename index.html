@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101a22">
+<meta name="description" content="A cinematic hybrid 2D/3D escape room adventure. Every secret has a key.">
+<title>3D Room Escape — Every Secret Has a Key</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#101a22;--deep:#14232a;--panel:rgba(15,26,32,.88);--line:rgba(224,198,144,.2);--gold:#d8b77c;--gold2:#f0d7a4;--cream:#f3ead7;--muted:#a9aaa2;--teal:#6faaa2;--red:#bd7965}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101a22;color:var(--cream);font-family:Manrope,system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+#game{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 35%,#263d43,#101a22 76%)}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+#scene:focus{outline:none}
+#grain{pointer-events:none;position:absolute;inset:0;z-index:2;opacity:.12;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.32'/%3E%3C/svg%3E");mix-blend-mode:soft-light}
+#rain{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.25}
+.vignette{position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at center,transparent 42%,rgba(4,9,13,.44) 100%)}
+#hud{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity .5s}
+#hud.active{opacity:1}
+.topbar{position:absolute;left:28px;right:28px;top:22px;display:flex;align-items:flex-start;justify-content:space-between}
+.brand-mini{display:flex;align-items:center;gap:12px}
+.brand-mark{width:34px;height:34px;border:1px solid rgba(216,183,124,.65);border-radius:50%;display:grid;place-items:center;color:var(--gold);font-family:Georgia,serif;font-size:18px;position:relative}
+.brand-mark:after{content:"";position:absolute;inset:5px;border:1px solid rgba(216,183,124,.35);border-radius:50%}
+.brand-title{font-size:10px;letter-spacing:.24em;font-weight:800;color:#efe3cb}
+.brand-sub{font:9px 'DM Mono',monospace;letter-spacing:.12em;color:#9da8a2;margin-top:3px}
+.top-right{display:flex;gap:8px;pointer-events:auto}
+.icon-button{border:1px solid rgba(225,206,171,.22);background:rgba(12,21,26,.42);backdrop-filter:blur(12px);width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#ddcba9;transition:.2s}
+.icon-button:hover{border-color:var(--gold);background:rgba(216,183,124,.12)}
+.progress-label{position:absolute;left:28px;top:82px;font:9px 'DM Mono',monospace;letter-spacing:.2em;color:rgba(226,217,196,.56);text-transform:uppercase}
+.progress-line{height:2px;width:126px;background:rgba(239,228,203,.13);margin-top:9px;overflow:hidden}
+.progress-fill{height:100%;width:0;background:var(--gold);transition:width .5s}
+.crosshair{position:absolute;left:50%;top:50%;width:8px;height:8px;border:1px solid rgba(242,226,192,.65);border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 12px rgba(238,207,147,.28)}
+#interaction{position:absolute;left:50%;top:calc(50% + 33px);transform:translateX(-50%);font:10px 'DM Mono',monospace;letter-spacing:.12em;color:#f4dfb8;text-shadow:0 2px 9px #000;white-space:nowrap;opacity:0;transition:.2s}
+#interaction.show{opacity:1}
+#interaction span{border:1px solid rgba(231,206,160,.55);padding:4px 7px;border-radius:4px;background:rgba(13,23,29,.65);margin-right:7px}
+.bottom-ui{position:absolute;left:28px;right:28px;bottom:24px;display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
+.inventory-wrap{pointer-events:auto;display:flex;align-items:flex-end;gap:11px}
+.inventory-label{font:9px 'DM Mono',monospace;letter-spacing:.2em;color:rgba(235,220,192,.53);margin:0 0 9px 2px}
+.inventory{display:flex;gap:7px;min-height:58px}
+.slot{width:58px;height:58px;border:1px solid rgba(232,212,176,.2);border-radius:8px;background:rgba(13,23,29,.6);backdrop-filter:blur(10px);display:grid;place-items:center;position:relative;color:var(--gold2);transition:.2s}
+.slot.empty{opacity:.42}
+.slot.selected{border-color:var(--gold);background:rgba(216,183,124,.18);box-shadow:0 0 0 1px rgba(216,183,124,.2),0 0 24px rgba(216,183,124,.12);transform:translateY(-4px)}
+.slot .emoji{font-size:23px;filter:drop-shadow(0 3px 4px #000)}
+.slot .count{position:absolute;right:5px;bottom:4px;font:8px 'DM Mono',monospace;color:#d4c3a2}
+.slot-name{font:8px 'DM Mono',monospace;letter-spacing:.06em;color:#d6c8ad;margin-top:5px;text-align:center;max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side-actions{display:flex;gap:8px;pointer-events:auto}
+.action-pill{border:1px solid rgba(225,206,171,.23);border-radius:24px;padding:10px 15px;background:rgba(13,23,29,.65);backdrop-filter:blur(12px);font:9px 'DM Mono',monospace;letter-spacing:.12em;color:#e5d7ba;display:flex;align-items:center;gap:8px;transition:.2s}
+.action-pill:hover{border-color:var(--gold);color:var(--gold2)}
+.action-pill strong{font-size:11px;color:var(--gold)}
+#toast{position:absolute;left:50%;top:17%;transform:translate(-50%,-8px);padding:11px 17px;border:1px solid rgba(217,185,129,.28);background:rgba(12,21,26,.88);backdrop-filter:blur(12px);border-radius:4px;color:#e9d8b4;font:10px 'DM Mono',monospace;letter-spacing:.1em;opacity:0;transition:.25s;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#title-screen{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:linear-gradient(90deg,rgba(8,15,20,.78),rgba(8,15,20,.24) 60%,rgba(8,15,20,.48));transition:opacity .7s,visibility .7s}
+#title-screen.hidden{opacity:0;visibility:hidden;pointer-events:none}
+.title-content{width:min(590px,90vw);margin-left:min(8vw,110px);margin-right:auto;position:relative}
+.eyebrow{display:flex;align-items:center;gap:12px;color:var(--gold);font:10px 'DM Mono',monospace;letter-spacing:.28em;text-transform:uppercase}
+.eyebrow:before{content:"";width:34px;height:1px;background:var(--gold)}
+h1{font:600 clamp(46px,7vw,88px)/.93 'Playfair Display',Georgia,serif;letter-spacing:-.055em;margin:24px 0 13px;color:#f1e7d4;text-shadow:0 6px 30px rgba(0,0,0,.24)}
+h1 em{font-style:normal;color:var(--gold)}
+.title-sub{font-size:12px;letter-spacing:.08em;color:#c0c2b9;margin:0 0 29px}
+.title-copy{font-size:13px;line-height:1.9;color:rgba(232,226,209,.68);max-width:390px;margin-bottom:32px}
+.primary-button{border:1px solid var(--gold);background:linear-gradient(135deg,#d9bc86,#aa8150);color:#18242a;padding:15px 24px;border-radius:2px;font-size:10px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;box-shadow:0 8px 26px rgba(0,0,0,.22);transition:.2s}
+.primary-button:hover{transform:translateY(-2px);filter:brightness(1.09);box-shadow:0 12px 30px rgba(0,0,0,.3)}
+.text-button{border:0;background:transparent;color:rgba(239,225,199,.65);font:9px 'DM Mono',monospace;letter-spacing:.14em;padding:13px 15px}
+.title-meta{display:flex;gap:22px;margin-top:46px;color:rgba(223,211,187,.42);font:8px 'DM Mono',monospace;letter-spacing:.17em;text-transform:uppercase}
+.title-meta span{display:flex;align-items:center;gap:7px}
+.title-meta i{width:4px;height:4px;border-radius:50%;background:var(--gold);opacity:.7}
+.corner-note{position:absolute;right:36px;bottom:30px;font:8px 'DM Mono',monospace;letter-spacing:.22em;color:rgba(231,222,204,.42);writing-mode:vertical-rl}
+#panel-layer{position:absolute;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(5,11,15,.58);backdrop-filter:blur(7px)}
+#panel-layer.open{display:flex}
+.panel{width:min(490px,94vw);max-height:min(86vh,760px);overflow:auto;background:linear-gradient(145deg,rgba(28,43,47,.97),rgba(13,23,28,.98));border:1px solid rgba(220,190,137,.32);box-shadow:0 28px 100px rgba(0,0,0,.5);padding:25px 27px 23px;position:relative}
+.panel:before,.panel:after{content:"";position:absolute;width:18px;height:18px;border-color:rgba(216,183,124,.7);border-style:solid;pointer-events:none}
+.panel:before{left:8px;top:8px;border-width:1px 0 0 1px}.panel:after{right:8px;bottom:8px;border-width:0 1px 1px 0}
+.panel-kicker{font:9px 'DM Mono',monospace;letter-spacing:.24em;color:var(--gold);text-transform:uppercase;margin-bottom:9px}
+.panel h2{font:600 31px 'Playfair Display',Georgia,serif;margin:0 0 10px;color:#f3e7d2}
+.panel p{font-size:12px;line-height:1.8;color:rgba(234,225,204,.72);margin:0 0 17px}
+.panel-close{position:absolute;right:18px;top:17px;width:31px;height:31px;border:1px solid rgba(222,198,159,.22);background:transparent;border-radius:50%;color:#e1c99c}
+.panel-close:hover{border-color:var(--gold)}
+.panel-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+.secondary-button{border:1px solid rgba(223,198,153,.28);background:rgba(11,20,25,.45);padding:10px 15px;border-radius:2px;font:9px 'DM Mono',monospace;letter-spacing:.12em;color:#e2d2b2}
+.secondary-button:hover{border-color:var(--gold)}
+.symbol-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:17px 0}
+.symbol-card{border:1px solid rgba(222,198,159,.23);background:rgba(8,16,20,.36);padding:16px 8px 12px;min-height:94px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;transition:.18s}
+.symbol-card:hover{border-color:var(--gold);background:rgba(216,183,124,.09);transform:translateY(-2px)}
+.symbol-card b{font:30px Georgia,serif;color:var(--gold2);font-weight:400}
+.symbol-card span{font:8px 'DM Mono',monospace;color:rgba(231,219,195,.63);letter-spacing:.12em}
+.sequence{display:flex;gap:8px;justify-content:center;margin:15px 0}
+.sequence-slot{width:42px;height:42px;border:1px dashed rgba(216,183,124,.36);display:grid;place-items:center;color:var(--gold);font:22px Georgia,serif}
+.sequence-slot.filled{border-style:solid;background:rgba(216,183,124,.1)}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:235px;margin:15px auto}
+.keypad button{height:46px;border:1px solid rgba(220,194,151,.23);background:rgba(6,15,20,.48);font:16px 'DM Mono',monospace;color:#f0dfc0}
+.keypad button:hover{border-color:var(--gold);background:rgba(216,183,124,.1)}
+.code-display{background:rgba(4,10,14,.62);border:1px solid rgba(216,183,124,.28);padding:12px;text-align:center;font:20px 'DM Mono',monospace;letter-spacing:.4em;color:var(--gold2);min-height:48px;margin:15px 0 8px}
+.art-card{border:1px solid rgba(221,196,154,.2);background:rgba(5,14,18,.35);padding:13px;margin:13px 0 17px}
+.art-card svg{display:block;width:100%;height:auto;max-height:180px}
+.art-caption{font:8px 'DM Mono',monospace;letter-spacing:.16em;color:rgba(225,211,185,.48);text-align:center;margin-top:8px}
+.journal-list{display:grid;gap:8px;margin-top:14px}
+.journal-entry{border-left:2px solid rgba(216,183,124,.52);padding:7px 10px;background:rgba(5,14,18,.3)}
+.journal-entry b{display:block;color:#e6d3ac;font:9px 'DM Mono',monospace;letter-spacing:.13em;margin-bottom:4px}
+.journal-entry span{font-size:11px;color:rgba(231,222,204,.68);line-height:1.6}
+#hint-content{border:1px solid rgba(216,183,124,.2);padding:15px;background:rgba(7,15,18,.34);font-size:12px;line-height:1.8;color:#eee0c2}
+#toast small{color:var(--teal)}
+#mobile-controls{display:none;position:absolute;inset:auto 0 98px 0;z-index:8;pointer-events:none}
+.joystick{position:absolute;left:22px;bottom:0;width:116px;height:116px;border:1px solid rgba(233,214,178,.18);border-radius:50%;background:rgba(15,27,32,.18);pointer-events:auto;touch-action:none}
+.joystick:after{content:"";position:absolute;left:50%;top:50%;width:42px;height:42px;transform:translate(-50%,-50%);border:1px solid rgba(233,214,178,.18);border-radius:50%}
+.joy-knob{position:absolute;left:50%;top:50%;width:38px;height:38px;transform:translate(-50%,-50%);border-radius:50%;background:rgba(216,183,124,.28);border:1px solid rgba(216,183,124,.5);z-index:1}
+.mobile-interact{position:absolute;right:26px;bottom:24px;pointer-events:auto;width:64px;height:64px;border:1px solid rgba(216,183,124,.55);border-radius:50%;background:rgba(16,28,34,.68);color:var(--gold2);font:10px 'DM Mono',monospace;letter-spacing:.08em}
+.mobile-hint{position:absolute;right:33px;bottom:98px;pointer-events:auto}
+#pause-screen,#win-screen{position:absolute;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(5,12,16,.78);backdrop-filter:blur(12px);text-align:center;padding:24px}
+#pause-screen.open,#win-screen.open{display:flex}
+.pause-box,.win-box{max-width:520px}
+.pause-box h2,.win-box h2{font:600 clamp(42px,8vw,72px)/1 'Playfair Display',serif;color:#f2e7d2;margin:16px 0}
+.pause-box p,.win-box p{font-size:12px;line-height:1.9;color:rgba(235,226,205,.7);max-width:400px;margin:0 auto 25px}
+.win-mark{width:76px;height:76px;border:1px solid var(--gold);border-radius:50%;display:grid;place-items:center;margin:auto;color:var(--gold);font:32px Georgia,serif;box-shadow:0 0 45px rgba(216,183,124,.13)}
+.setting-row{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid rgba(224,201,163,.12);font-size:11px;color:#dfd3bc}
+.setting-row input{accent-color:#d6b77f}
+#loading{position:absolute;inset:0;z-index:50;display:grid;place-items:center;background:#101a22;color:var(--gold);font:10px 'DM Mono',monospace;letter-spacing:.22em;transition:opacity .6s}
+#loading.done{opacity:0;pointer-events:none}
+@media(max-width:720px){
+ .topbar{left:16px;right:16px;top:14px}.progress-label{left:16px;top:65px}
+ .bottom-ui{left:14px;right:14px;bottom:14px;align-items:flex-end}
+ .inventory-wrap{display:block}.inventory-label{margin-bottom:5px}.slot{width:49px;height:49px}.inventory{gap:5px;min-height:49px}
+ .slot .emoji{font-size:19px}.slot-name{font-size:7px}
+ .action-pill{padding:9px 11px;font-size:8px}.action-pill.journal-label{display:none}
+ .side-actions{flex-direction:column-reverse;gap:5px}
+ .title-content{margin:0 auto;width:86vw}.title-meta{gap:12px;flex-wrap:wrap;margin-top:30px}
+ .corner-note{right:14px;bottom:18px}.title-copy{font-size:12px}
+ #mobile-controls{display:block}
+ .panel{padding:22px 18px 19px}
+ #interaction{top:calc(50% + 28px);font-size:9px}
+}
+@media(max-width:390px){.slot{width:43px;height:45px}.inventory{gap:3px}.slot-name{max-width:45px}.bottom-ui{gap:8px}}
+</style>
+</head>
+<body>
+<div id="game">
+ <canvas id="scene"></canvas>
+ <canvas id="rain"></canvas>
+ <div id="grain"></div><div class="vignette"></div>
+ <div id="loading">PREPARING THE WORKSHOP <span> · · ·</span></div>
+
+ <section id="title-screen">
+  <div class="title-content">
+   <div class="eyebrow">A cinematic escape room</div>
+   <h1>3D ROOM<br><em>ESCAPE</em></h1>
+   <div class="title-sub">EVERY SECRET HAS A KEY.</div>
+   <p class="title-copy">A storm outside. A clock that refuses to stop. Six secrets between you and the door. Explore the forgotten workshop, follow the clues, and find your way out.</p>
+   <button id="start-button" class="primary-button">Enter the workshop&nbsp; ↗</button>
+   <button id="continue-button" class="text-button" style="display:none">CONTINUE YOUR GAME</button>
+   <div class="title-meta"><span><i></i> First-person mystery</span><span><i></i> 6 connected puzzles</span><span><i></i> 2D + 3D world</span></div>
+  </div>
+  <div class="corner-note">EST. 02:17 AM · THE CLOCKMAKER'S ROOM</div>
+ </section>
+
+ <section id="hud">
+  <div class="topbar">
+   <div class="brand-mini"><div class="brand-mark">✳</div><div><div class="brand-title">THE CLOCKMAKER'S ROOM</div><div class="brand-sub">FIELD NOTES / NO. 017</div></div></div>
+   <div class="top-right">
+    <button class="icon-button" id="journal-button" aria-label="Journal">⌕</button>
+    <button class="icon-button" id="sound-button" aria-label="Sound">♫</button>
+    <button class="icon-button" id="pause-button" aria-label="Pause">Ⅱ</button>
+   </div>
+  </div>
+  <div class="progress-label"><span id="stage-label">INVESTIGATE THE ROOM</span><div class="progress-line"><div class="progress-fill" id="progress-fill"></div></div></div>
+  <div class="crosshair"></div>
+  <div id="interaction"><span>E</span> INSPECT</div>
+  <div id="toast"></div>
+  <div class="bottom-ui">
+   <div class="inventory-wrap"><div><div class="inventory-label">POCKET INVENTORY</div><div class="inventory" id="inventory"></div></div></div>
+   <div class="side-actions">
+    <button class="action-pill" id="hint-button"><strong>?</strong> REQUEST A HINT</button>
+    <button class="action-pill journal-label" id="journal-button-bottom"><strong>⌕</strong> JOURNAL</button>
+   </div>
+  </div>
+ </section>
+
+ <div id="mobile-controls">
+  <div class="joystick" id="joystick"><div class="joy-knob" id="joy-knob"></div></div>
+  <button class="mobile-interact" id="mobile-interact">TOUCH</button>
+  <button class="icon-button mobile-hint" id="mobile-journal">⌕</button>
+ </div>
+
+ <div id="panel-layer"><div class="panel" id="panel">
+  <button class="panel-close" id="panel-close">×</button>
+  <div class="panel-kicker" id="panel-kicker">FIELD INTERACTION</div>
+  <h2 id="panel-title">A hidden clue</h2>
+  <div id="panel-body"></div>
+  <div class="panel-actions" id="panel-actions"></div>
+ </div></div>
+
+ <div id="pause-screen">
+  <div class="pause-box"><div class="eyebrow" style="justify-content:center">Take a breath</div><h2>PAUSED</h2><p>The rain keeps falling. The clock keeps ticking. Your progress is saved automatically.</p>
+   <button class="primary-button" id="resume-button">RETURN TO THE ROOM</button><br><button class="text-button" id="restart-button">RESTART THE MYSTERY</button>
+  </div>
+ </div>
+ <div id="win-screen">
+  <div class="win-box"><div class="win-mark">✳</div><div class="eyebrow" style="justify-content:center;margin-top:26px">The final mechanism releases</div><h2>YOU ESCAPED.</h2><p>You followed every mark, listened to every tick, and found the last key. The workshop is behind you now — but the clock is still running.</p>
+   <div id="win-time" style="font:10px 'DM Mono',monospace;letter-spacing:.18em;color:var(--gold);margin-bottom:23px"></div>
+   <button class="primary-button" id="play-again-button">PLAY AGAIN</button>
+  </div>
+ </div>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+const $ = (s)=>document.querySelector(s);
+const sceneCanvas = $('#scene');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x17262c);
+scene.fog = new THREE.FogExp2(0x17262c,0.026);
+const camera = new THREE.PerspectiveCamera(67,innerWidth/innerHeight,.1,80);
+camera.position.set(0,1.68,5.2);
+camera.rotation.order='YXZ';
+const renderer = new THREE.WebGLRenderer({canvas:sceneCanvas,antialias:true,alpha:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.05;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+
+const mats={};
+function material(name,color,rough=0.8,metal=0){mats[name]=new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});return mats[name]}
+material('wall',0x354447,.94);material('darkWall',0x202e32,.96);material('wood',0x51382b,.7);material('wood2',0x76513a,.62);material('edge',0x2d211b,.55);material('gold',0xc8a46c,.3,.72);material('brass',0x987548,.34,.7);material('glass',0x73949a,.18,.35);material('fabric',0x39464a,1);material('paper',0xd8c8a9,.95);material('black',0x111a1d,.36,.25);material('red',0x753f36,.58);material('teal',0x416b68,.6);material('glow',0xffd69a,.35,.1);
+const ambient=new THREE.HemisphereLight(0xb4c6c1,0x211711,1.28);scene.add(ambient);
+const moonLight=new THREE.DirectionalLight(0x9bb4c7,2.1);moonLight.position.set(-5,8,2);moonLight.castShadow=true;moonLight.shadow.mapSize.set(1024,1024);moonLight.shadow.camera.left=-10;moonLight.shadow.camera.right=10;moonLight.shadow.camera.top=10;moonLight.shadow.camera.bottom=-10;scene.add(moonLight);
+const warm=new THREE.PointLight(0xffbd70,24,13,2);warm.position.set(-1.7,3.8,-2.2);scene.add(warm);
+const deskLight=new THREE.PointLight(0xffc981,18,8,2);deskLight.position.set(1.2,2.3,-2.1);scene.add(deskLight);
+const blueWindow=new THREE.PointLight(0x83a6bd,13,8,2);blueWindow.position.set(4.5,3.2,-4.5);scene.add(blueWindow);
+
+const room=new THREE.Group();scene.add(room);
+const interactables=[];
+const add=(geo,mat,x,y,z,parent=room,cast=true,receive=true)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=receive;parent.add(m);return m};
+const box=(x,y,z,w,h,d,mat,parent=room)=>add(new THREE.BoxGeometry(w,h,d),mat,x,y,z,parent);
+const cyl=(x,y,z,r1,r2,h,mat,parent=room,segments=24)=>add(new THREE.CylinderGeometry(r1,r2,h,segments),mat,x,y,z,parent);
+const sphere=(x,y,z,r,mat,parent=room)=>add(new THREE.SphereGeometry(r,20,14),mat,x,y,z,parent);
+function rod(a,b,r,mat,parent=room){const d=new THREE.Vector3().subVectors(b,a);const m=cyl((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2,r,r,d.length(),mat,parent,12);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return m}
+function addHit(id,x,y,z,w,h,d,label){const m=box(x,y,z,w,h,d,new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}),room);m.userData={id,label};interactables.push(m);return m}
+function canvasTexture(draw,w=512,h=512){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
+function makeWoodTexture(){return canvasTexture((g,w,h)=>{g.fillStyle='#563a2b';g.fillRect(0,0,w,h);for(let i=0;i<42;i++){g.strokeStyle=i%4?'rgba(26,13,8,.15)':'rgba(190,130,75,.14)';g.lineWidth=1+Math.random()*3;g.beginPath();let y=Math.random()*h;g.moveTo(0,y);for(let x=0;x<w;x+=35)g.lineTo(x,y+Math.sin(x*.018+i)*7);g.stroke()}for(let i=0;i<55;i++){g.fillStyle='rgba(12,8,5,.12)';g.beginPath();g.ellipse(Math.random()*w,Math.random()*h,2+Math.random()*11,1+Math.random()*3,0,0,Math.PI*2);g.fill()}})}
+const woodTex=makeWoodTexture();woodTex.wrapS=woodTex.wrapT=THREE.RepeatWrapping;woodTex.repeat.set(2,1);
+const woodMat=new THREE.MeshStandardMaterial({map:woodTex,color:0xffffff,roughness:.72});
+const floorMat=new THREE.MeshStandardMaterial({map:canvasTexture((g,w,h)=>{g.fillStyle='#49372b';g.fillRect(0,0,w,h);for(let y=0;y<h;y+=74){g.fillStyle='rgba(17,10,7,.28)';g.fillRect(0,y,w,3);for(let x=(y/74%2)*90;x<w;x+=180){g.strokeStyle='rgba(203,148,91,.12)';g.strokeRect(x,y+4,176,66)}}},1024,512),roughness:.9});
+const floor=box(0,-.12,0,13,0.24,13,floorMat);
+box(0,5.9,-6.5,13,11.8,.22,mats.wall);box(-6.5,5.9,0,.22,11.8,13,mats.wall);box(6.5,5.9,0,.22,11.8,13,mats.wall);
+box(0,11.8,0,13,.2,13,mats.darkWall);
+for(let z=-5.7;z<6;z+=1.2){box(-6.32,1.1,z,.1,2.1,.035,mats.wood2);box(6.32,1.1,z,.1,2.1,.035,mats.wood2)}
+for(let x=-6;x<6.2;x+=1.25){box(x,1.1,-6.36,.1,2.1,.035,mats.wood2)}
+box(0,.15,6.35,13,.3,.18,mats.edge);
+for(let x=-6;x<6.5;x+=1.2){box(x,.16,-6.26,.045,.32,.08,mats.gold)}
+for(let z=-5.7;z<6;z+=1.1){box(-6.25,.16,z,.08,.32,.045,mats.gold);box(6.25,.16,z,.08,.32,.045,mats.gold)}
+// Decorative wall mouldings
+for(const y of [.35,2.55,5.45]){box(0,y,-6.34,12.7,.1,.13,mats.wood2);box(-6.34,y,0,.13,.1,12.7,mats.wood2);box(6.34,y,0,.13,.1,12.7,mats.wood2)}
+for(let x=-5.9;x<6;x+=1.7){box(x,1.43,-6.31,1.45,.025,.02,mats.brass);box(x,1.43,-6.295,1.36,.018,.02,mats.edge)}
+// Rug
+box(0,.015,1.25,5.1,.04,3.1,mats.red);
+box(0,.04,1.25,4.82,.012,2.82,new THREE.MeshStandardMaterial({color:0x9b6b4c,roughness:1}));
+for(let x=-2.25;x<=2.25;x+=.22)box(x,.051,-.13,.012,.008,2.75,mats.gold);
+// window with storm glass and cross divisions
+box(4.55,3.65,-6.31,2.45,2.55,.14,mats.wood2);
+box(4.55,3.65,-6.21,2.15,2.25,.035,new THREE.MeshStandardMaterial({color:0x233d4b,roughness:.2,metalness:.2,emissive:0x162a3a,emissiveIntensity:.3}));
+box(4.55,3.65,-6.17,.065,2.2,.08,mats.gold);box(4.55,3.65,-6.15,2.1,.065,.08,mats.gold);
+for(let y=2.53;y<5;y+=.09)box(4.55,y,-6.13,2,.008,.008,new THREE.MeshBasicMaterial({color:0x80a3b6,transparent:true,opacity:.22}));
+
+// Door on the rear wall
+const doorGroup=new THREE.Group();room.add(doorGroup);doorGroup.position.set(-4.15,0,-6.28);
+box(0,2.32,0,1.75,4.62,.24,mats.edge,doorGroup);
+box(0,2.32,.14,1.52,4.38,.12,mats.wood,doorGroup);
+for(let y=.75;y<4.2;y+=1.2){box(0,y,.22,1.22,.84,.05,mats.wood2,doorGroup);box(0,y,.25,1.12,.74,.018,mats.wood,doorGroup)}
+box(0,4.55,.18,1.64,.12,.08,mats.gold,doorGroup);
+const doorKnob=sphere(.54,2.1,.29,.085,mats.gold,doorGroup);
+cyl(.55,2.1,.3,.025,.025,.16,mats.brass,doorGroup);
+for(const x of [-.65,.65]){cyl(x,2.32,.23,.04,.04,.04,mats.gold,doorGroup)}
+addHit('exit',-4.15,2.15,-6.05,2.2,4.8,.9,'THE EXIT');
+
+// Grandfather clock
+const clockGroup=new THREE.Group();room.add(clockGroup);clockGroup.position.set(-1.75,0,-5.95);
+box(0,2.7,0,1.28,5.25,.5,mats.edge,clockGroup);
+box(0,2.72,.28,1.13,5.05,.16,woodMat,clockGroup);
+box(0,4.2,.39,1.04,1.7,.06,mats.wood2,clockGroup);
+box(0,1.38,.39,.96,2.18,.06,mats.wood2,clockGroup);
+box(0,.2,.3,1.4,.4,.7,mats.edge,clockGroup);
+box(0,5.38,.22,1.42,.34,.7,mats.wood2,clockGroup);
+const clockFace=cyl(0,4.3,.46,.39,.39,.045,mats.paper,clockGroup,48);clockFace.rotation.x=Math.PI/2;
+cyl(0,4.3,.493,.34,.34,.015,mats.gold,clockGroup,48).rotation.x=Math.PI/2;
+for(let i=0;i<12;i++){const a=i*Math.PI/6;box(Math.sin(a)*.275,4.3+Math.cos(a)*.275,.52,.025,.055,.012,mats.edge,clockGroup)}
+const hand1=box(0,4.39,.54,.026,.26,.018,mats.edge,clockGroup);hand1.rotation.z=-.42;
+const hand2=box(.08,4.3,.545,.2,.022,.018,mats.edge,clockGroup);hand2.rotation.z=-.1;
+const clockPendulum=cyl(0,1.36,.5,.055,.055,.85,mats.gold,clockGroup);
+sphere(0,.96,.5,.19,mats.brass,clockGroup);
+for(let y=.8;y<1.8;y+=.15)box(0,y,.52,.5,.018,.025,mats.gold,clockGroup);
+for(const x of [-.48,.48]){box(x,2.9,.45,.04,2.1,.045,mats.gold,clockGroup)}
+addHit('clock',-1.75,2.65,-5.53,1.65,5.35,.9,'GRANDFATHER CLOCK');
+
+// Painting with hand-drawn symbols
+const paintingTex=canvasTexture((g,w,h)=>{
+ g.fillStyle='#d3c09d';g.fillRect(0,0,w,h);g.fillStyle='#34464a';g.fillRect(22,22,w-44,h-44);
+ g.strokeStyle='#c8ad7b';g.lineWidth=5;g.strokeRect(36,36,w-72,h-72);
+ g.strokeStyle='#e7d8b7';g.lineWidth=3;g.beginPath();g.arc(140,180,66,Math.PI*.15,Math.PI*1.85);g.stroke();g.beginPath();g.arc(155,180,55,Math.PI*.35,Math.PI*1.7);g.stroke();
+ g.beginPath();g.moveTo(270,110);g.lineTo(270,245);g.lineTo(330,245);g.stroke();
+ g.beginPath();g.arc(390,180,45,0,Math.PI*2);g.stroke();g.fillStyle='#e6d7b4';g.beginPath();g.arc(375,170,7,0,Math.PI*2);g.fill();
+ g.fillStyle='#d2bd93';g.font='17px Georgia';g.textAlign='center';g.fillText('WHAT THE MOON SEES',256,320);g.font='12px monospace';g.fillText('I · III · II',256,350);
+});
+const paintingMat=new THREE.MeshStandardMaterial({map:paintingTex,roughness:.95});
+box(1.25,3.5,-6.28,2.55,2.05,.17,mats.wood2);
+box(1.25,3.5,-6.17,2.35,1.85,.04,paintingMat);
+for(const [x,y,w,h] of [[1.25,2.56,2.35,.06],[1.25,4.44,2.35,.06],[.12,3.5,.06,1.88],[2.38,3.5,.06,1.88]])box(x,y,-6.12,w,h,.06,mats.gold);
+addHit('painting',1.25,3.5,-5.94,2.9,2.5,.55,'THE PAINTING');
+
+// Desk with drawers
+const desk=new THREE.Group();room.add(desk);desk.position.set(.1,0,-2.92);
+box(0,1.35,0,3.75,.22,1.45,woodMat,desk);
+box(0,1.24,0,3.85,.08,1.52,mats.wood2,desk);
+for(const x of [-1.52,1.52]){box(x,.62,-.48,.23,1.23,.24,mats.wood2,desk);box(x,.62,.48,.23,1.23,.24,mats.wood2,desk);box(x,.16,0,.32,.2,1.25,mats.edge,desk)}
+box(0,.98,-.6,2.8,.62,.09,mats.wood,desk);
+for(let x=-.82;x<=.83;x+=.82){
+ box(x,.98,-.535,.73,.47,.045,mats.wood2,desk);
+ box(x,.99,-.502,.58,.32,.012,mats.wood,desk);
+ box(x,1.02,-.48,.11,.045,.04,mats.gold,desk);
+ cyl(x,1.02,-.44,.035,.035,.06,mats.brass,desk);
+}
+box(0,.3,-.48,2.9,.13,.24,mats.edge,desk);
+for(let x=-1.2;x<=1.2;x+=.3)box(x,1.47,.15,.012,.012,.9,mats.gold,desk);
+addHit('drawer',.1,1.02,-3.52,2.95,.85,.75,'LOCKED DESK DRAWER');
+addHit('desk',.1,1.43,-2.92,3.9,.24,1.65,'THE DESK');
+
+// Desk blotter and papers, ink bottle
+box(-.48,1.49,-2.82,1.55,.028,.75,mats.fabric);
+const paperTex=canvasTexture((g,w,h)=>{g.fillStyle='#d9c9a9';g.fillRect(0,0,w,h);g.strokeStyle='#b2a183';g.lineWidth=2;g.strokeRect(14,14,w-28,h-28);g.fillStyle='#675a46';g.font='20px Georgia';g.fillText('THE LAST MEASURE',32,55);for(let y=90;y<240;y+=25){g.strokeStyle='rgba(81,69,53,.28)';g.beginPath();g.moveTo(32,y);g.lineTo(w-32,y);g.stroke()}g.fillStyle='#8c4739';g.font='italic 22px Georgia';g.fillText('Tempus fugit.',36,295)});
+const paperMat=new THREE.MeshStandardMaterial({map:paperTex,roughness:1});
+const paper=box(-.48,1.52,-2.82,.68,.018,.48,paperMat);paper.rotation.y=-.12;
+cyl(1.32,1.67,-2.65,.14,.12,.32,mats.black,desk);cyl(1.32,1.84,-2.65,.11,.11,.05,mats.gold,desk);sphere(1.32,1.9,-2.65,.04,mats.glow,desk);
+addHit('deskDetail',.2,1.62,-2.85,3.1,.42,1.15,'THE DESK SURFACE');
+
+// Safe, positioned on right wall
+const safeGroup=new THREE.Group();room.add(safeGroup);safeGroup.position.set(6.18,1.8,-1.7);safeGroup.rotation.y=-Math.PI/2;
+box(0,.8,0,1.45,1.5,.55,mats.edge,safeGroup);
+box(0,.8,.31,1.3,1.35,.1,mats.black,safeGroup);
+box(0,.8,.38,1.18,1.23,.08,mats.wood2,safeGroup);
+cyl(0,.8,.445,.42,.42,.04,mats.brass,safeGroup).rotation.x=Math.PI/2;
+cyl(0,.8,.48,.35,.35,.025,mats.black,safeGroup).rotation.x=Math.PI/2;
+for(let i=0;i<12;i++){const a=i*Math.PI/6;box(Math.sin(a)*.29,.8+Math.cos(a)*.29,.505,.018,.045,.012,mats.gold,safeGroup)}
+cyl(0,.8,.54,.065,.065,.08,mats.gold,safeGroup).rotation.x=Math.PI/2;
+box(.44,.8,.51,.07,.29,.045,mats.gold,safeGroup);
+addHit('safe',6.05,2.58,-1.7,.8,1.65,1.1,'THE IRON SAFE');
+
+// Left side bookshelf
+const shelf=new THREE.Group();room.add(shelf);shelf.position.set(-5.95,0,-2.0);shelf.rotation.y=Math.PI/2;
+box(0,2.15,0,2.35,4.3,.48,mats.edge,shelf);
+box(0,2.15,.26,2.18,4.12,.08,woodMat,shelf);
+for(const y of [.25,1.25,2.25,3.25,4.23])box(0,y,.44,2.25,.1,.7,mats.wood2,shelf);
+for(let row=0;row<4;row++){let x=-.85;for(let i=0;i<5;i++){let w=.19+Math.random()*.09;let h=.52+Math.random()*.32;box(x+w/2,.32+row*1,w*.0,.0,.0,.0,mats.wood,shelf);box(x+w/2,.5+row*1,.49,w,h,.13,[mats.red,mats.teal,mats.wood2,mats.edge][(i+row)%4],shelf);box(x+w/2,.5+row*1,.57,w*.72,.025,.012,mats.gold,shelf);x+=w+.1}}
+addHit('bookshelf',-5.58,2.15,-2.0,1.1,4.5,2.6,'THE BOOKSHELF');
+
+// Cabinet with rotating symbols
+const cabinet=new THREE.Group();room.add(cabinet);cabinet.position.set(-5.97,0,1.7);cabinet.rotation.y=Math.PI/2;
+box(0,1.6,0,1.65,3.1,.5,mats.edge,cabinet);
+box(0,1.6,.29,1.48,2.92,.1,woodMat,cabinet);
+box(0,1.58,.37,1.26,2.52,.04,mats.wood2,cabinet);
+for(let y=.43;y<2.8;y+=.75){box(0,y,.405,1.2,.035,.025,mats.gold,cabinet)}
+for(let x of [-.5,.5]){box(x,1.58,.4,.035,2.5,.03,mats.brass,cabinet)}
+for(let i=0;i<3;i++){cyl(-.42+i*.42,2.5,.45,.16,.16,.06,mats.gold,cabinet).rotation.x=Math.PI/2;cyl(-.42+i*.42,2.5,.49,.11,.11,.02,mats.black,cabinet).rotation.x=Math.PI/2}
+addHit('cabinet',-5.62,1.65,1.7,1.1,3.35,1.9,'THREE-SYMBOL CABINET');
+
+// Projector on desk
+const projector=new THREE.Group();room.add(projector);projector.position.set(1.12,1.58,-2.88);
+box(0,.2,0,.72,.38,.58,mats.edge,projector);
+box(0,.42,-.01,.55,.13,.46,mats.wood2,projector);
+cyl(0,.47,-.28,.2,.2,.19,mats.gold,projector,32).rotation.x=Math.PI/2;
+cyl(0,.47,-.39,.14,.14,.05,new THREE.MeshStandardMaterial({color:0x92d0ce,metalness:.5,roughness:.2,emissive:0x244d57,emissiveIntensity:.5}),projector,32).rotation.x=Math.PI/2;
+for(let x=-.24;x<.3;x+=.16)cyl(x,.48,.1,.045,.045,.08,mats.brass,projector);
+const projectorGlow=new THREE.PointLight(0x8bc4cf,0,6);projectorGlow.position.set(1.12,2,-3.3);room.add(projectorGlow);
+addHit('projector',1.15,1.9,-3.1,.95,.8,1.25,'THE MECHANICAL PROJECTOR');
+
+// Decorative chair, stools, wall details
+const chair=new THREE.Group();room.add(chair);chair.position.set(-2.2,0,-1.2);chair.rotation.y=.35;
+box(0,.65,0,.9,.13,.85,mats.red,chair);
+for(const x of [-.36,.36])for(const z of [-.32,.32])box(x,.32,z,.09,.65,.09,mats.wood2,chair);
+box(0,1.25,-.36,.9,1.05,.12,mats.wood2,chair);box(0,1.25,-.285,.72,.82,.04,mats.red,chair);
+for(let x=-.28;x<=.28;x+=.14)box(x,1.26,-.25,.018,.7,.015,mats.gold,chair);
+for(let z=-4.8;z<5;z+=1.3){box(-6.34,3.5,z,.04,1.2,.04,mats.gold);sphere(-6.3,4.15,z,.05,mats.glow)}
+// Gears and ornamental wall clocks
+function makeGear(x,y,z,r,teeth=12,parent=room){const g=new THREE.Group();parent.add(g);g.position.set(x,y,z);cyl(0,0,0,r*.78,r*.78,.055,mats.brass,g);cyl(0,0,.04,r*.38,r*.38,.065,mats.gold,g);for(let i=0;i<teeth;i++){const a=i*Math.PI*2/teeth;const t=box(Math.cos(a)*r*.9,Math.sin(a)*r*.9,.02,r*.23,r*.14,.06,mats.gold,g);t.rotation.z=a}return g}
+makeGear(2.8,2.1,-6.1,.35);makeGear(3.55,2.0,-6.1,.22,10);makeGear(-3.1,4.6,-6.2,.29,12);
+for(let i=0;i<7;i++){const g=makeGear(-2.9+i*.48,.18,-.9,.07,8);g.rotation.z=Math.random()*2}
+for(let i=0;i<24;i++){const x=-5.8+Math.random()*11.6;const z=-5.7+Math.random()*11.4;const s=.035+Math.random()*.04;const dust=sphere(x,Math.random()*4.6,z,s,new THREE.MeshBasicMaterial({color:0xc9b58e,transparent:true,opacity:.15}));dust.userData.float=Math.random()*6}
+
+// Interactive invisible areas for remaining details
+addHit('shelfClue',-5.56,3.85,-2,1.1,.8,1.4,'A BOOK WITH A MARK');
+addHit('projector',1.15,1.9,-3.1,.95,.8,1.25,'THE MECHANICAL PROJECTOR');
+
+// Lighting fixtures
+const lamp=new THREE.Group();room.add(lamp);lamp.position.set(-1.6,4.7,-2.7);
+cyl(0,.75,0,.025,.025,.8,mats.gold,lamp);cyl(0,.28,0,.35,.55,.62,mats.wood2,lamp);
+const lampLight=new THREE.PointLight(0xffc47d,24,8,2);lampLight.position.set(-1.6,4.55,-2.7);room.add(lampLight);
+for(const x of [-5.8,5.8]){const light=new THREE.PointLight(0xffcb8b,4,5);light.position.set(x,3.7,1);room.add(light)}
+
+// Simple rain canvas for the 2D layer
+const rainCanvas=$('#rain'),rg=rainCanvas.getContext('2d');let drops=[];
+function resizeRain(){rainCanvas.width=innerWidth;rainCanvas.height=innerHeight;drops=Array.from({length:Math.floor(innerWidth/5)},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,l:8+Math.random()*18,s:3+Math.random()*7}))}
+resizeRain();
+function drawRain(){rg.clearRect(0,0,rainCanvas.width,rainCanvas.height);rg.strokeStyle='rgba(166,198,210,.21)';rg.lineWidth=1;rg.beginPath();for(const d of drops){rg.moveTo(d.x,d.y);rg.lineTo(d.x-3,d.y+d.l);d.y+=d.s;if(d.y>innerHeight+20){d.y=-25;d.x=Math.random()*innerWidth}}rg.stroke();requestAnimationFrame(drawRain)}drawRain();
+
+// Game state
+const initialState=()=>({drawerSolved:false,uvFound:false,deskCode:false,safeSolved:false,clockStarted:false,gearFound:false,projectorSolved:false,cabinetSolved:false,exitKeyFound:false,escaped:false,journal:[],startedAt:0,elapsed:0});
+let state=initialState();
+let inventory=[];
+let selectedItem=null;
+let drawerInput=[],cabinetInput=[],keypadInput='';
+let currentTarget=null,gameStarted=false,paused=false;
+let yaw=0,pitch=0,keys={},moveTouch={x:0,y:0},joystickActive=false,lastTime=0;
+const clock= new THREE.Clock();
+const raycaster=new THREE.Raycaster();const pointer=new THREE.Vector2(0,0);
+const symbolData=[{key:'moon',icon:'☾',label:'MOON'},{key:'key',icon:'⚿',label:'KEY'},{key:'eye',icon:'◉',label:'EYE'},{key:'spiral',icon:'◎',label:'SPIRAL'},{key:'star',icon:'✦',label:'STAR'},{key:'crescent',icon:'☽',label:'CRESCENT'}];
+const itemData={
+ uv:{name:'UV LANTERN',icon:'☼',desc:'A compact ultraviolet inspection lantern.'},
+ clockkey:{name:'WINDING KEY',icon:'⚿',desc:'An old brass key made for the grandfather clock.'},
+ gear:{name:'BRASS GEAR',icon:'⚙',desc:'A finely cut gear, still warm from the clock.'},
+ exitkey:{name:'EXIT KEY',icon:'✳',desc:'A long iron key with a curious star-shaped bow.'}
+};
+const save=()=>{try{localStorage.setItem('roomEscapeSave',JSON.stringify({state,inventory}))}catch(e){}};
+function load(){try{const s=JSON.parse(localStorage.getItem('roomEscapeSave'));if(s&&s.state&&!s.state.escaped){state={...initialState(),...s.state};inventory=s.inventory||[];return true}}catch(e){}return false}
+function addItem(id){if(!inventory.includes(id)){inventory.push(id);renderInventory();save();toast('ADDED TO INVENTORY · '+itemData[id].name)}}
+function has(id){return inventory.includes(id)}
+function removeItem(id){inventory=inventory.filter(x=>x!==id);if(selectedItem===id)selectedItem=null;renderInventory()}
+function addJournal(title,text){if(!state.journal.some(x=>x.title===title)){state.journal.push({title,text});renderProgress();save()}}
+function toast(message){const t=$('#toast');t.textContent=message;t.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove('show'),2500)}
+function renderInventory(){const el=$('#inventory');el.innerHTML='';for(let i=0;i<4;i++){const id=inventory[i];const wrap=document.createElement('div');if(id){const b=document.createElement('button');b.className='slot'+(selectedItem===id?' selected':'');b.innerHTML='<span class="emoji">'+itemData[id].icon+'</span><span class="count">0'+(i+1)+'</span>';b.title=itemData[id].name;b.addEventListener('click',()=>{selectedItem=selectedItem===id?null:id;renderInventory();toast(selectedItem?'SELECTED · '+itemData[id].name:'ITEM DESELECTED')});wrap.appendChild(b);const name=document.createElement('div');name.className='slot-name';name.textContent=itemData[id].name;wrap.appendChild(name)}else{const b=document.createElement('div');b.className='slot empty';b.innerHTML='<span style="font:10px DM Mono;color:#918b7c">+</span>';wrap.appendChild(b);const name=document.createElement('div');name.className='slot-name';name.textContent='EMPTY';wrap.appendChild(name)}el.appendChild(wrap)}}
+function renderProgress(){const steps=[state.drawerSolved,state.deskCode,state.safeSolved,state.clockStarted,state.projectorSolved,state.cabinetSolved,state.escaped];const n=steps.filter(Boolean).length;$('#progress-fill').style.width=(n/7*100)+'%';const labels=['INVESTIGATE THE ROOM','FIND THE INVISIBLE MESSAGE','OPEN THE IRON SAFE','WAKE THE GRANDFATHER CLOCK','REVEAL THE PROJECTION','UNLOCK THE FINAL CABINET','FIND THE EXIT'];$('#stage-label').textContent=labels[Math.min(n,6)]}
+function closePanel(){$('#panel-layer').classList.remove('open')}
+function openPanel(kicker,title,html,actions=[]){$('#panel-kicker').textContent=kicker;$('#panel-title').textContent=title;$('#panel-body').innerHTML=html;const a=$('#panel-actions');a.innerHTML='';actions.forEach(x=>{const b=document.createElement('button');b.className=x.primary?'primary-button':'secondary-button';b.textContent=x.label;b.addEventListener('click',x.run);a.appendChild(b)});$('#panel-layer').classList.add('open')}
+$('#panel-close').addEventListener('click',closePanel);$('#panel-layer').addEventListener('click',(e)=>{if(e.target===$('#panel-layer'))closePanel()});
+function interact(id){
+ if(!gameStarted||paused||$('#panel-layer').classList.contains('open'))return;
+ switch(id){
+ case 'painting':showPainting();break;
+ case 'drawer':showDrawer();break;
+ case 'desk':case 'deskDetail':showDesk();break;
+ case 'safe':showSafe();break;
+ case 'clock':showClock();break;
+ case 'projector':showProjector();break;
+ case 'cabinet':showCabinet();break;
+ case 'exit':showExit();break;
+ case 'bookshelf':case 'shelfClue':showBookshelf();break;
+ default:toast('NOTHING TO USE HERE');}
+}
+function showPainting(){
+ const html='<p>The paint has cracked around a sequence of three symbols. Someone has marked the order with tiny Roman numerals.</p><div class="art-card"><svg viewBox="0 0 420 150" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="1" width="418" height="148" fill="#26383c" stroke="#b89966"/><g fill="none" stroke="#e1cfaa" stroke-width="2.2"><path d="M75 41a30 30 0 1 0 42 39a25 25 0 1 1-42-39Z"/><path d="M208 47v58m-15-17h30m-15-30l-11 13m11-13l11 13"/><circle cx="337" cy="76" r="28"/><circle cx="329" cy="68" r="4" fill="#e1cfaa"/><path d="M312 88q25 22 50 0"/></g><g fill="#c6ad7f" font-family="monospace" font-size="12" text-anchor="middle"><text x="96" y="128">I</text><text x="210" y="128">III</text><text x="337" y="128">II</text></g></svg><div class="art-caption">A SMALL PAINTING · THE FIRST SEQUENCE</div></div><p>First the moon. Then the key. Finally, the eye. The marks point toward the desk drawer.</p>';
+ openPanel('FOUND CLUE · 01','The painted order',html,[{label:'ADD TO JOURNAL',primary:true,run:()=>{addJournal('Painted order','The drawer sequence is Moon → Key → Eye.');closePanel();toast('CLUE ADDED TO JOURNAL')}}]);
+}
+function symbolPuzzle(kind,correct,onSolved){
+ let arr=kind==='drawer'?drawerInput:cabinetInput;
+ const symbols=kind==='drawer'?symbolData.slice(0,3):symbolData.slice(3,6);
+ const html='<p>'+ (kind==='drawer'?'The drawer has three rotating symbol plates. Recreate the order hidden in the painting.':'Three brass wheels. The projector showed the answer — set each wheel to the matching mark.')+'</p><div class="sequence" id="sequence">'+[0,1,2].map((_,i)=>'<div class="sequence-slot '+(arr[i]?'filled':'')+'" id="seq'+i+'">'+(arr[i]?(symbols.find(s=>s.key===arr[i])||{}).icon||'':'·')+'</div>').join('')+'</div><div class="symbol-grid">'+symbols.map(s=>'<button class="symbol-card" data-symbol="'+s.key+'"><b>'+s.icon+'</b><span>'+s.label+'</span></button>').join('')+'</div><p id="puzzle-feedback" style="text-align:center;color:#c4aa7e;font:9px DM Mono,monospace;letter-spacing:.12em">SELECT THREE SYMBOLS IN ORDER</p>';
+ openPanel(kind==='drawer'?'MECHANISM · 01':'MECHANISM · FINAL',kind==='drawer'?'The symbol drawer':'The cabinet wheels',html,[{label:'RESET',run:()=>{if(kind==='drawer')drawerInput=[];else cabinetInput=[];symbolPuzzle(kind,correct,onSolved)}}]);
+ $('#panel-body').querySelectorAll('[data-symbol]').forEach(btn=>btn.addEventListener('click',()=>{const key=btn.dataset.symbol;let target=kind==='drawer'?drawerInput:cabinetInput;if(target.length>=3)target=[];target.push(key);target.forEach((v,i)=>{const el=$('#seq'+i);if(el){el.textContent=(symbolData.find(s=>s.key===v)||{}).icon||'?';el.classList.add('filled')}});if(target.length===3){if(target.join(',')===correct.join(',')){closePanel();onSolved()}else{const f=$('#puzzle-feedback');f.textContent='THE MECHANISM RESISTS. TRY ANOTHER ORDER.';f.style.color='#d38a72';setTimeout(()=>{if(kind==='drawer')drawerInput=[];else cabinetInput=[];symbolPuzzle(kind,correct,onSolved)},850)}}}));
+}
+function showDrawer(){
+ if(state.drawerSolved){openPanel('DESK · DRAWER','A secret compartment','<p>The drawer is open. An empty velvet lining holds the faint shape of the lantern that was once here.</p>');return}
+ if(!state.journal.some(x=>x.title==='Painted order')){openPanel('LOCKED OBJECT','The symbol drawer','<p>Three small symbols have been carved into the lock. The scratches suggest that the painting nearby may hold the answer.</p>',[{label:'INSPECT THE PAINTING',primary:true,run:()=>{closePanel();showPainting()}}]);return}
+ symbolPuzzle('drawer',['moon','key','eye'],()=>{state.drawerSolved=true;state.uvFound=true;addItem('uv');addJournal('Ultraviolet lantern','A UV lantern was hidden beneath the drawer lining.');renderProgress();save();toast('MECHANISM RELEASED · DRAWER OPEN')});
+}
+function showDesk(){
+ if(selectedItem==='uv'&&!state.deskCode){state.deskCode=true;addJournal('Invisible message','Under ultraviolet light, the desk reveals the safe code: 2719.');save();renderProgress();openPanel('UV REVELATION · 02','Ink beneath the grain','<p>The lantern paints the wood in violet. A line of hidden ink begins to glow beneath the scratches.</p><div class="code-display">2 7 1 9</div><p>The four digits must belong to the iron safe. You copy them into your journal.</p>',[{label:'UNDERSTOOD',primary:true,run:closePanel}]);toast('HIDDEN CODE REVEALED');return}
+ if(state.deskCode){openPanel('DESK SURFACE','A message in the wood','<p>The invisible ink is still faintly visible beneath the grain.</p><div class="code-display">2 7 1 9</div><p>The safe is mounted on the right-hand wall.</p>');return}
+ if(!has('uv')){openPanel('DESK SURFACE','Scratches and dust','<p>There are strange shallow scratches in the varnish. They seem too deliberate to be accidental. Something might reveal what the naked eye cannot.</p>');return}
+ openPanel('DESK SURFACE','The lantern is ready','<p>Select the UV lantern in your inventory, then inspect this desk again to reveal the hidden message.</p>');
+}
+function showSafe(){
+ if(state.safeSolved){openPanel('IRON SAFE','The safe is empty','<p>The heavy door hangs open. The winding key is gone from its velvet cradle.</p>');return}
+ if(!state.deskCode){openPanel('LOCKED OBJECT','The iron safe','<p>A four-digit combination protects the safe. The dial is cold. You need to search the workshop for a code.</p>');return}
+ keypadInput='';
+ const html='<p>A four-digit code is required. The UV message is written in your journal.</p><div class="code-display" id="code-display">— — — —</div><div class="keypad">'+['1','2','3','4','5','6','7','8','9','C','0','↵'].map(k=>'<button data-key="'+k+'">'+k+'</button>').join('')+'</div><p id="keypad-feedback" style="text-align:center;font:9px DM Mono,monospace;color:#c5ab7d;letter-spacing:.12em">ENTER THE FOUR DIGITS</p>';
+ openPanel('IRON SAFE · 03','The combination lock',html,[{label:'CLOSE',run:closePanel}]);
+ const display=()=>{$('#code-display').textContent=(keypadInput.padEnd(4,'·').split('').join(' '))};
+ $('#panel-body').querySelectorAll('[data-key]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.key;if(k==='C'){keypadInput=''}else if(k==='↵'){if(keypadInput==='2719'){state.safeSolved=true;addItem('clockkey');addJournal('The safe','The combination 2719 opens the safe. Inside: a brass winding key.');renderProgress();save();closePanel();toast('SAFE OPENED · WINDING KEY FOUND')}else{$('#keypad-feedback').textContent='INCORRECT. THE SAFE REMAINS LOCKED.';$('#keypad-feedback').style.color='#d38a72';keypadInput=''}}else if(keypadInput.length<4)keypadInput+=k;display()}));
+}
+function showClock(){
+ if(state.clockStarted){openPanel('GRANDFATHER CLOCK','The pendulum is moving','<p>The clock is alive again. A small gear-shaped shadow remains in the compartment below the dial.</p>');return}
+ if(selectedItem!=='clockkey'&&!has('clockkey')){openPanel('GRANDFATHER CLOCK','A silent heart','<p>The pendulum is stuck. There is a square winding socket beneath the dial, waiting for a key.</p>');return}
+ if(selectedItem!=='clockkey'){openPanel('GRANDFATHER CLOCK','A silent heart','<p>Select the winding key in your inventory, then interact with the clock to bring it back to life.</p>');return}
+ state.clockStarted=true;removeItem('clockkey');save();renderProgress();clockGroup.userData.activated=true;
+ openPanel('MECHANISM · 04','The clock wakes','<p>The brass key turns with a deep mechanical click. The pendulum begins to swing. A hidden panel loosens beneath the dial…</p><div class="art-card"><svg viewBox="0 0 360 100"><g fill="none" stroke="#c9ad7e" stroke-width="2"><circle cx="180" cy="50" r="35"/><path d="M180 15v70M145 50h70M180 50l18-16"/></g><path d="M180 13q40 37 0 74" stroke="#83b8b2" stroke-width="1.5" fill="none" stroke-dasharray="4 5"><animate attributeName="stroke-dashoffset" values="0;18" dur="1s" repeatCount="indefinite"/></path></svg><div class="art-caption">A HEART THAT REMEMBERS ITS RHYTHM</div></div><p>Something has fallen into the lower compartment.</p>',[{label:'OPEN COMPARTMENT',primary:true,run:()=>{state.gearFound=true;addItem('gear');addJournal('The clock compartment','Winding the grandfather clock released a brass gear.');renderProgress();save();closePanel();toast('BRASS GEAR COLLECTED')}}]);
+}
+function showProjector(){
+ if(state.projectorSolved){openPanel('THE PROJECTOR','The wall remembers','<p>The three symbols remain burned into your memory: spiral, star, crescent. The cabinet waits across the room.</p>');return}
+ if(!state.gearFound){openPanel('MECHANICAL PROJECTOR','A missing component','<p>The projector has a gear-shaped socket. Its lens is intact, but the drive mechanism is incomplete.</p>');return}
+ if(selectedItem!=='gear'){openPanel('MECHANICAL PROJECTOR','The missing gear','<p>Select the brass gear in your inventory, then interact with the projector to complete its mechanism.</p>');return}
+ removeItem('gear');state.projectorSolved=true;projectorGlow.intensity=16;projectorGlow.distance=8;save();renderProgress();addJournal('Projected sequence','The wall reveals: Spiral → Star → Crescent.');openPanel('PROJECTION · 05','A message in light','<p>The projector begins to turn. A hand-drawn sequence blooms across the wall, each symbol appearing like ink in water.</p><div class="art-card"><svg viewBox="0 0 420 130"><g fill="none" stroke="#c5e1d7" stroke-width="2.5"><path d="M65 70c0-34 47-49 61-16 13 29-19 48-38 30-13-13 2-31 16-22" /><path d="M210 27l14 28 31 4-23 21 6 31-28-15-28 15 6-31-23-21 31-4Z"/><path d="M331 32a39 39 0 1 0 46 64a31 31 0 1 1-46-64Z"/></g><g fill="#d2c49f" font-family="monospace" font-size="10" text-anchor="middle"><text x="95" y="119">I</text><text x="210" y="119">II</text><text x="347" y="119">III</text></g></svg><div class="art-caption">SPIRAL · STAR · CRESCENT</div></div><p>The final cabinet is marked with three rotating symbol wheels.</p>',[{label:'ADD SEQUENCE TO JOURNAL',primary:true,run:()=>{closePanel();toast('THE FINAL SEQUENCE IS RECORDED')}}]);
+}
+function showCabinet(){
+ if(state.cabinetSolved){openPanel('FINAL CABINET','The secret compartment','<p>The cabinet stands open. Its velvet-lined compartment is empty now — the exit key is in your inventory.</p>');return}
+ if(!state.projectorSolved){openPanel('LOCKED OBJECT','The final cabinet','<p>Three brass wheels are set into the cabinet. A faded symbol has been scratched beneath them. You need a sequence to unlock it.</p>');return}
+ symbolPuzzle('cabinet',['spiral','star','crescent'],()=>{state.cabinetSolved=true;state.exitKeyFound=true;addItem('exitkey');addJournal('The final key','The cabinet released a long iron exit key.');renderProgress();save();toast('FINAL COMPARTMENT OPENED · EXIT KEY FOUND')});
+}
+function showExit(){
+ if(state.escaped)return;
+ if(!has('exitkey')){openPanel('THE EXIT','Still locked','<p>The door has several old locking plates. The final key is missing. There must be one last secret in this room.</p>');return}
+ if(selectedItem!=='exitkey'){openPanel('THE EXIT','The last lock','<p>Select the iron exit key in your inventory, then use it on the door.</p>');return}
+ state.escaped=true;state.elapsed=Math.max(0,Math.floor((Date.now()-state.startedAt)/1000));save();removeItem('exitkey');closePanel();doorGroup.rotation.y=-.95;doorGroup.position.x=-3.28;renderProgress();setTimeout(()=>{$('#win-time').textContent='TIME IN THE WORKSHOP · '+Math.floor(state.elapsed/60).toString().padStart(2,'0')+':'+(state.elapsed%60).toString().padStart(2,'0');$('#win-screen').classList.add('open');},950);
+}
+function showBookshelf(){openPanel('THE BOOKSHELF','A book out of place','<p>One book sits slightly forward. Its cover is marked with a small drawing of a spiral. There is nothing else to take — but the image feels familiar.</p><div class="art-card"><svg viewBox="0 0 300 90"><path d="M150 14c-31 1-46 40-15 54 24 11 47-13 31-30-10-11-25 1-18 12" fill="none" stroke="#cdb78f" stroke-width="2.5"/><path d="M150 9v70" stroke="#8c704a" opacity=".7"/></svg><div class="art-caption">A SMALL MARK ON A LEATHER SPINE</div></div>');}
+function showJournal(){
+ const entries=state.journal.length?state.journal.map(x=>'<div class="journal-entry"><b>'+x.title.toUpperCase()+'</b><span>'+x.text+'</span></div>').join(''):'<p>No clues recorded yet. Explore the room and inspect anything that catches your eye.</p>';
+ openPanel('FIELD NOTES · 017','Investigation journal','<p>Every useful detail is recorded here. Look for connections between the objects.</p><div class="journal-list">'+entries+'</div>',[{label:'CLOSE JOURNAL',primary:true,run:closePanel}]);
+}
+function getHint(){
+ let h='';
+ if(!state.journal.some(x=>x.title==='Painted order'))h='The painting above the back wall is not just decoration. Look for marks that appear in a numbered order.';
+ else if(!state.drawerSolved)h='The desk drawer wants three symbols. Follow the Roman numerals in the painting: moon, key, then eye.';
+ else if(!state.deskCode)h='The UV lantern can reveal what ordinary light cannot. Select it from your inventory and inspect the desk surface.';
+ else if(!state.safeSolved)h='A four-digit combination belongs to the iron safe on the right wall. The desk has already revealed it.';
+ else if(!state.clockStarted)h='The winding key is made for the grandfather clock. Select it, then inspect the clock.';
+ else if(!state.gearFound)h='After winding the clock, open the lower compartment to collect what was released.';
+ else if(!state.projectorSolved)h='The brass gear completes the projector on the desk. Use the gear on its socket.';
+ else if(!state.cabinetSolved)h='The projection gives the order for the cabinet wheels: spiral, star, crescent.';
+ else if(!state.escaped)h='The exit key is in your pocket. Select it, then interact with the heavy door.';
+ else h='You found your way out. Nicely done.';
+ openPanel('A WHISPER FROM THE ROOM','A little nudge','<div id="hint-content">'+h+'</div>',[{label:'GOT IT',primary:true,run:closePanel}]);
+}
+$('#journal-button').onclick=showJournal;$('#journal-button-bottom').onclick=showJournal;$('#mobile-journal').onclick=showJournal;$('#hint-button').onclick=getHint;$('#mobile-interact').onclick=()=>{if(currentTarget)interact(currentTarget.userData.id)};
+$('#pause-button').onclick=()=>{paused=true;$('#pause-screen').classList.add('open');document.exitPointerLock?.()};
+$('#resume-button').onclick=()=>{paused=false;$('#pause-screen').classList.remove('open');if(innerWidth>720)renderer.domElement.requestPointerLock?.()};
+$('#restart-button').onclick=()=>{localStorage.removeItem('roomEscapeSave');location.reload()};
+$('#play-again-button').onclick=()=>{localStorage.removeItem('roomEscapeSave');location.reload()};
+$('#sound-button').onclick=()=>{audioMuted=!audioMuted;$('#sound-button').textContent=audioMuted?'♩':'♫';if(audioCtx)masterGain.gain.setTargetAtTime(audioMuted?0:.45,audioCtx.currentTime,.12);toast(audioMuted?'SOUND MUTED':'SOUND ON')};
+
+// Procedural soundtrack and interaction audio
+let audioCtx=null,masterGain=null,audioMuted=false,ambientStarted=false;
+function startAudio(){if(ambientStarted)return;try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();masterGain=audioCtx.createGain();masterGain.gain.value=.42;masterGain.connect(audioCtx.destination);ambientStarted=true;
+ const notes=[110,146.83,164.81,130.81];notes.forEach((f,i)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain(),filter=audioCtx.createBiquadFilter();o.type='sine';o.frequency.value=f;filter.type='lowpass';filter.frequency.value=420;g.gain.value=.018; o.connect(filter);filter.connect(g);g.connect(masterGain);o.start();setInterval(()=>{if(!audioCtx)return;g.gain.setTargetAtTime(.008+Math.random()*.02,audioCtx.currentTime,1.5);o.frequency.setTargetAtTime(f*(Math.random()>.5?1:1.005),audioCtx.currentTime,2)},4500+i*700)});
+ const tick=()=>{if(!audioCtx)return;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=880;g.gain.setValueAtTime(.0001,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.025,audioCtx.currentTime+.008);g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+.06);o.connect(g);g.connect(masterGain);o.start();o.stop(audioCtx.currentTime+.07);setTimeout(tick,1000)};tick();
+ }catch(e){}}
+function sfx(type){if(!audioCtx||audioMuted)return;const now=audioCtx.currentTime;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.connect(g);g.connect(masterGain);if(type==='click'){o.type='sine';o.frequency.setValueAtTime(560,now);o.frequency.exponentialRampToValueAtTime(250,now+.07);g.gain.setValueAtTime(.06,now);g.gain.exponentialRampToValueAtTime(.001,now+.09);o.start();o.stop(now+.1)}else if(type==='unlock'){o.type='triangle';o.frequency.setValueAtTime(180,now);o.frequency.exponentialRampToValueAtTime(620,now+.5);g.gain.setValueAtTime(.001,now);g.gain.linearRampToValueAtTime(.08,now+.08);g.gain.exponentialRampToValueAtTime(.001,now+.7);o.start();o.stop(now+.72)}else{o.type='sine';o.frequency.setValueAtTime(240,now);o.frequency.exponentialRampToValueAtTime(90,now+.24);g.gain.setValueAtTime(.06,now);g.gain.exponentialRampToValueAtTime(.001,now+.26);o.start();o.stop(now+.27)}}
+const startButton=$('#start-button');
+function beginGame(){load();gameStarted=true;paused=false;state.startedAt=state.startedAt||Date.now();$('#title-screen').classList.add('hidden');$('#hud').classList.add('active');$('#loading').classList.add('done');renderInventory();renderProgress();startAudio();if(innerWidth>720)renderer.domElement.requestPointerLock?.();toast('THE WORKSHOP IS YOURS TO EXPLORE')}
+startButton.addEventListener('click',()=>beginGame());
+const hasSave=(()=>{try{return !!localStorage.getItem('roomEscapeSave')}catch(e){return false}})();if(hasSave)$('#continue-button').style.display='inline-block';
+$('#continue-button').addEventListener('click',()=>beginGame());
+
+// First-person controls
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Escape'&&gameStarted&&!$('#panel-layer').classList.contains('open')){paused=!paused;$('#pause-screen').classList.toggle('open',paused);document.exitPointerLock?.()}if(e.code==='KeyE'&&currentTarget)interact(currentTarget.userData.id);if(e.code==='Tab'){e.preventDefault();showJournal()}});
+document.addEventListener('keyup',e=>keys[e.code]=false);
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&gameStarted&&!paused){yaw-=e.movementX*.0022;pitch-=e.movementY*.0019;pitch=Math.max(-.72,Math.min(.62,pitch));camera.rotation.set(pitch,yaw,0)}});
+renderer.domElement.addEventListener('click',e=>{if(!gameStarted||paused||$('#panel-layer').classList.contains('open'))return;if(innerWidth>720&&document.pointerLockElement!==renderer.domElement){renderer.domElement.requestPointerLock?.();return}if(currentTarget)interact(currentTarget.userData.id)});
+let touchLook=null;renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&gameStarted){touchLook={x:e.clientX,y:e.clientY,id:e.pointerId};renderer.domElement.setPointerCapture(e.pointerId)}});
+renderer.domElement.addEventListener('pointermove',e=>{if(touchLook&&e.pointerId===touchLook.id){const dx=e.clientX-touchLook.x,dy=e.clientY-touchLook.y;yaw-=dx*.004;pitch=Math.max(-.72,Math.min(.62,pitch-dy*.003));camera.rotation.set(pitch,yaw,0);touchLook={x:e.clientX,y:e.clientY,id:e.pointerId}}});
+renderer.domElement.addEventListener('pointerup',e=>{if(touchLook&&e.pointerId===touchLook.id)touchLook=null});
+const joy=$('#joystick'),knob=$('#joy-knob');
+function joyMove(e){const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const max=37;const d=Math.hypot(dx,dy);if(d>max){dx=dx/d*max;dy=dy/d*max}knob.style.transform='translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px))';moveTouch={x:dx/max,y:dy/max}}
+joy.addEventListener('pointerdown',e=>{joystickActive=true;joy.setPointerCapture(e.pointerId);joyMove(e)});joy.addEventListener('pointermove',e=>{if(joystickActive)joyMove(e)});joy.addEventListener('pointerup',()=>{joystickActive=false;moveTouch={x:0,y:0};knob.style.transform='translate(-50%,-50%)'});joy.addEventListener('pointercancel',()=>{joystickActive=false;moveTouch={x:0,y:0};knob.style.transform='translate(-50%,-50%)'});
+
+// Hit testing
+function updateTarget(){if(!gameStarted||paused||$('#panel-layer').classList.contains('open')){currentTarget=null;$('#interaction').classList.remove('show');return}raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(interactables,false);let nearest=hits.find(h=>h.distance<4.2);if(nearest){currentTarget=nearest.object;$('#interaction').innerHTML='<span>E</span> '+nearest.object.userData.label;$('#interaction').classList.add('show')}else{currentTarget=null;$('#interaction').classList.remove('show')}}
+function updateMovement(dt){if(!gameStarted||paused||$('#panel-layer').classList.contains('open'))return;let forward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-moveTouch.y;let side=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+moveTouch.x;const len=Math.hypot(forward,side);if(len>1){forward/=len;side/=len}const speed=(keys.ShiftLeft?3.5:2.45)*dt;const v=new THREE.Vector3(side,0,-forward).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.x+=v.x*speed;camera.position.z+=v.z*speed;camera.position.x=Math.max(-5.65,Math.min(5.65,camera.position.x));camera.position.z=Math.max(-5.8,Math.min(5.8,camera.position.z));camera.position.y=1.68}
+function updateClock(t){if(state.clockStarted){clockPendulum.rotation.z=Math.sin(t*2.7)*.32;hand1.rotation.z=-.42+Math.sin(t*.2)*.08;hand2.rotation.z=-.1+t*.03}}
+
+// Decorative animated floating dust
+const dusts=room.children.filter(o=>o.userData.float!==undefined);
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.035),t=clock.elapsedTime;updateMovement(dt);updateTarget();updateClock(t);for(let i=0;i<dusts.length;i++){dusts[i].position.y+=Math.sin(t*1.4+i)*.0007;dusts[i].material.opacity=.1+.06*Math.sin(t+i)}if(projectorGlow.intensity>0)projectorGlow.intensity=15+Math.sin(t*4)*2;renderer.render(scene,camera)}
+animate();
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));resizeRain()}
+addEventListener('resize',resize);
+$('#loading').classList.add('done');
+</script>
+</body>
+</html>
